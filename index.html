@@ -872,12 +872,23 @@ function times(mk,y,m,d,t){
  const o=isDst(y,m,d)?13:14,E=t=='e';
  return t=='c'?`<p>한국시간 ${m+1}/${d} ${kt(4,0,o)} ~ ${kt(20,0,o)} <b>전체 휴장</b></p><p class="sb">프리 · 정규 · 애프터마켓 모두 열리지 않아요</p>`
  :`<p>프리마켓 ${kt(4,0,o)}~${kt(9,30,o)}</p><p>정규장 ${kt(9,30,o)}~${kt(E?13:16,0,o)}${E?' <span class="up">(단축)</span>':''}</p><p>애프터마켓 ${kt(E?13:16,0,o)}~${kt(E?17:20,0,o)}</p>`}
+// CME 선물(나스닥·S&P 지수) 휴일 시간 — 뉴욕시간 기준 규칙을 한국시간으로 (2026-11-26)
+function cmeKst(dt,eh){const o=isDst(dt.getFullYear(),dt.getMonth(),dt.getDate())?13:14,t=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),0,0);t.setMinutes(Math.round((eh+o)*60));return`${t.getMonth()+1}/${t.getDate()} (${WD[t.getDay()]}) ${pad(t.getHours())}:${pad(t.getMinutes())}`}
+function cmeInfo(y,m,d){const h=hol('US',y)[key(y,m,d)],w=new Date(y,m,d).getDay();if(!h||(h.t!='c'&&h.t!='e')||w==0||w==6)return'';
+ const D=new Date(y,m,d),n=h.n,full=h.t=='c'&&/신정|성금요일|^크리스마스$/.test(n),
+ isF=x=>{const q=hol('US',x.getFullYear())[key(x.getFullYear(),x.getMonth(),x.getDate())];return q&&q.t=='c'&&/신정|성금요일|^크리스마스$/.test(q.n)};
+ let rd=new Date(y,m,d);for(;;){const x=new Date(rd);do x.setDate(x.getDate()+1);while(x.getDay()%6==0);if(isF(x))rd=x;else break}
+ const ro=new Date(rd.getFullYear(),rd.getMonth(),rd.getDate()+(rd.getDay()==5?2:0)),re=cmeKst(ro,18)+' 재개';
+ if(h.t=='e')return`<p>${cmeKst(D,13.25)} 조기마감 → ${re}</p>`;
+ if(full){let p=new Date(y,m,d-1);while(p.getDay()%6==0)p.setDate(p.getDate()-1);const st=(y==2026&&/성금요일/.test(n))?cmeKst(D,9.25)+' 조기마감':cmeKst(p,17)+'부터 종일 휴장';return`<p>${st} → ${re}</p>`}
+ return`<p>${cmeKst(D,13)} 멈춤 → ${re}</p>`}
 function detail(){const k=cal.s;if(!k||k.slice(0,7)!=key(cal.y,cal.m,1).slice(0,7)){$('#dt').innerHTML='<span class="sb">날짜를 누르면 휴장·장 운영 시간을 볼 수 있어요</span>';return}
  const[y,m,d]=k.split('-').map(Number),w=new Date(y,m-1,d).getDay(),h=hol(cal.mk,y)[k];let c=`<b style="font-size:15px">${m}월 ${d}일 (${WD[w]})</b>`;
  if(h&&h.t=='c')c+=`<div class="bad">휴장 · ${h.n}</div>`+times(cal.mk,y,m-1,d,'c');
  else if(w%6==0)c+=`<div class="bad" style="color:var(--sb)">주말 휴장</div>`+(h?`<p>${h.n}</p>`:'');
  else{if(h)c+=`<div style="color:${h.t=='e'?'var(--or)':h.t=='d'?'var(--pu)':'var(--sb)'};font-weight:600;margin:3px 0">${h.n}</div>`;c+=times(cal.mk,y,m-1,d,h&&h.t=='e'?'e':'n');
   if(h&&h.t=='d')c+=`<p class="sb">${h.n.includes('시작')?'이후 정규장 22:30~05:00 (한국시간)':'이후 정규장 23:30~06:00 (한국시간)'}</p>`}
+ if(cal.mk=='US'){const cf=cmeInfo(y,m-1,d);if(cf)c+=`<div style="margin-top:8px;color:var(--or);font-weight:600">CME 선물 (나스닥·S&P) · 한국시간</div>`+cf}
  if(cal.mk=='US'){const pv=new Date(y,m-1,d-1),ph=hol('US',pv.getFullYear())[key(pv.getFullYear(),pv.getMonth(),pv.getDate())];if(ph&&ph.t=='c')c+=`<div class="bad" style="font-size:13px">00:00~${pad(20+(isDst(pv.getFullYear(),pv.getMonth(),pv.getDate())?13:14)-24)}:00 프리·정규·애프터 모두 휴장 <span class="sb" style="font-weight:400">(전날 미국 ${ph.n} 영향)</span></div>`;}
  else if(!LUN[y])c+=`<p class="hl" style="margin-top:8px;color:var(--or)">※ ${y}년 음력 공휴일(설·추석·부처님오신날)은 반영되지 않았어요</p>`
  $('#dt').innerHTML=c}
