@@ -3,23 +3,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="투자">
 <meta name="theme-color" content="#0f1319"><title>투자 대시보드</title>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
-/* ---------- Firebase 로그인·자동 기록 ---------- */
-(function(){try{
- if(!window.firebase)return;
- firebase.initializeApp({apiKey:"AIzaSyDJaii-KS6ApVIDej1PbPlpHcabuBswwd4",authDomain:"trading-log-aa229.firebaseapp.com",projectId:"trading-log-aa229",storageBucket:"trading-log-aa229.firebasestorage.app",messagingSenderId:"403263992182",appId:"1:403263992182:web:faefbc6308b0960e4c8a57"});
- const au=firebase.auth(),db=firebase.firestore();let un=null;
- au.getRedirectResult().catch(()=>{});
- au.onAuthStateChanged(u=>{FBU=u;if(un){un();un=null}
-  if(u)un=db.collection('trades').orderBy('exitTime','desc').limit(2000).onSnapshot(q=>{
-   FB=q.docs.map(d=>{const x=d.data(),ms=v=>v&&v.toMillis?v.toMillis():0;return{id:d.id,account:x.account||'',strategy:x.strategy||'',symbol:x.symbol||'',side:x.side||'',qty:+x.qty||0,pnl:+x.pnl||0,reason:x.reason||'',platform:x.platform||'',en:ms(x.entryTime),ex:ms(x.exitTime)}});
-   try{localStorage.setItem('inv1fb',JSON.stringify(FB))}catch(e){}rp()},e=>{console.log('firestore',e);rp()});
-  rp()});
- window.fbLogin=()=>{if(FBU){au.signOut();return}const pv=new firebase.auth.GoogleAuthProvider();
-  au.signInWithPopup(pv).catch(e=>{const c=e&&e.code||'';if(/popup-blocked|operation-not-supported|web-storage/.test(c))au.signInWithRedirect(pv);else if(!/popup-closed|cancelled/.test(c))alert('로그인 실패: '+(c||e.message))})};
-}catch(e){console.log('firebase',e)}})();
-document.addEventListener('click',e=>{if(e.target.closest('#fblogin')&&window.fbLogin)window.fbLogin()});
-</script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#0f1319;--pn:#181d26;--pn2:#202633;--tx:#e9edf4;--sb:#8a93a6;--ln:#272e3c;--up:#ff5a5f;--dn:#5b9bff;--ok:#2ecc9a;--or:#ffa94d;--pu:#a78bfa}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
@@ -1059,6 +1043,22 @@ document.addEventListener('click',e=>{
  else delEx();
  mig();ptM=null;fxM=null;btM=null;save();snap();$('#md').classList.remove('on');rall()});
 })();
+
+/* ---------- Firebase 로그인·자동 기록 ---------- */
+(function(){try{
+ if(!window.firebase)return;
+ firebase.initializeApp({apiKey:"AIzaSyDJaii-KS6ApVIDej1PbPlpHcabuBswwd4",authDomain:"trading-log-aa229.firebaseapp.com",projectId:"trading-log-aa229",storageBucket:"trading-log-aa229.firebasestorage.app",messagingSenderId:"403263992182",appId:"1:403263992182:web:faefbc6308b0960e4c8a57"});
+ const au=firebase.auth(),db=firebase.firestore();let un=null;
+ au.getRedirectResult().catch(()=>{});
+ au.onAuthStateChanged(u=>{FBU=u;if(un){un();un=null}
+  if(u)un=db.collection('trades').orderBy('exitTime','desc').limit(2000).onSnapshot(q=>{
+   FB=q.docs.map(d=>{const x=d.data(),ms=v=>v&&v.toMillis?v.toMillis():0;return{id:d.id,account:x.account||'',strategy:x.strategy||'',symbol:x.symbol||'',side:x.side||'',qty:+x.qty||0,pnl:+x.pnl||0,reason:x.reason||'',platform:x.platform||'',en:ms(x.entryTime),ex:ms(x.exitTime)}});
+   try{localStorage.setItem('inv1fb',JSON.stringify(FB))}catch(e){}rp()},e=>{console.log('firestore',e);rp()});
+  rp()});
+ window.fbLogin=()=>{if(FBU){au.signOut();return}const pv=new firebase.auth.GoogleAuthProvider();
+  au.signInWithPopup(pv).catch(e=>{const c=e&&e.code||'';if(/popup-blocked|operation-not-supported|web-storage/.test(c))au.signInWithRedirect(pv);else if(!/popup-closed|cancelled/.test(c))alert('로그인 실패: '+(c||e.message))})};
+}catch(e){console.log('firebase',e)}})();
+document.addEventListener('click',e=>{if(e.target.closest('#fblogin')&&window.fbLogin)window.fbLogin()});
 </script>
 <div id="mmL"><div class="mp"><div class="mh2"><b id="mlT"></b><button class="madd" id="mlAdd" aria-label="메모 추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="mlX">닫기</button></div><div id="mmBody"></div></div></div>
 <div class="note" id="note">
