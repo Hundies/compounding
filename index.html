@@ -3,6 +3,23 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="투자">
 <meta name="theme-color" content="#0f1319"><title>투자 대시보드</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
+/* ---------- Firebase 로그인·자동 기록 ---------- */
+(function(){try{
+ if(!window.firebase)return;
+ firebase.initializeApp({apiKey:"AIzaSyDJaii-KS6ApVIDej1PbPlpHcabuBswwd4",authDomain:"trading-log-aa229.firebaseapp.com",projectId:"trading-log-aa229",storageBucket:"trading-log-aa229.firebasestorage.app",messagingSenderId:"403263992182",appId:"1:403263992182:web:faefbc6308b0960e4c8a57"});
+ const au=firebase.auth(),db=firebase.firestore();let un=null;
+ au.getRedirectResult().catch(()=>{});
+ au.onAuthStateChanged(u=>{FBU=u;if(un){un();un=null}
+  if(u)un=db.collection('trades').orderBy('exitTime','desc').limit(2000).onSnapshot(q=>{
+   FB=q.docs.map(d=>{const x=d.data(),ms=v=>v&&v.toMillis?v.toMillis():0;return{id:d.id,account:x.account||'',strategy:x.strategy||'',symbol:x.symbol||'',side:x.side||'',qty:+x.qty||0,pnl:+x.pnl||0,reason:x.reason||'',platform:x.platform||'',en:ms(x.entryTime),ex:ms(x.exitTime)}});
+   try{localStorage.setItem('inv1fb',JSON.stringify(FB))}catch(e){}rp()},e=>{console.log('firestore',e);rp()});
+  rp()});
+ window.fbLogin=()=>{if(FBU){au.signOut();return}const pv=new firebase.auth.GoogleAuthProvider();
+  au.signInWithPopup(pv).catch(e=>{const c=e&&e.code||'';if(/popup-blocked|operation-not-supported|web-storage/.test(c))au.signInWithRedirect(pv);else if(!/popup-closed|cancelled/.test(c))alert('로그인 실패: '+(c||e.message))})};
+}catch(e){console.log('firebase',e)}})();
+document.addEventListener('click',e=>{if(e.target.closest('#fblogin')&&window.fbLogin)window.fbLogin()});
+</script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#0f1319;--pn:#181d26;--pn2:#202633;--tx:#e9edf4;--sb:#8a93a6;--ln:#272e3c;--up:#ff5a5f;--dn:#5b9bff;--ok:#2ecc9a;--or:#ffa94d;--pu:#a78bfa}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
@@ -611,7 +628,17 @@ function btEdit(id,k0){
  if(o)$('#b_x').onclick=function(){if(this.dataset.a){S.bt=S.bt.filter(x=>x!=o);save();$('#md').classList.remove('on');rb()}else{this.dataset.a=1;this.textContent='한 번 더 누르면 삭제돼요';setTimeout(()=>{if(this.isConnected){delete this.dataset.a;this.textContent='삭제'}},4000)}};
  $('#md').classList.add('on')}
 /* ---------- tab 2 : prop trading ---------- */
-const PB=50000,PD=2200,PTG=2700,PCON=.4,PBUF=PB+PD,PMIN=500,PEND=PBUF+PMIN,usd=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:2}),usdS=n=>(n>0?'+':n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:2}),r2c=n=>Math.round(n*100)/100;
+let PB=50000,PD=2200,PTG=2700,PCON=.4,PBUF=PB+PD,PMIN=500,PEND=PBUF+PMIN;
+/* 프랍 회사별 규칙 (50K 기준, 계좌마다 고칠 수 있음) — Tradeify Select 50K: 목표 $3,000 · EOD 낙폭 $2,000 · 일관성 40% (2026-11 공식 도움말) */
+const FIRMS={legends:{n:'Legends',pd:2200,tg:2700,con:40},tradeify:{n:'Tradeify',pd:2000,tg:3000,con:40},etc:{n:'기타',pd:2000,tg:3000,con:40}};
+const accR=a=>{const f=FIRMS[a&&a.fm]||FIRMS.legends,v=(k)=>a&&a[k]!=null&&a[k]!==''&&isFinite(+a[k])?+a[k]:f[k];return{pd:v('pd'),tg:v('tg'),con:v('con')}};
+function useRule(a){const r=accR(a);PD=r.pd;PTG=r.tg;PCON=r.con/100;PBUF=PB+PD;PEND=PBUF+PMIN}
+/* Firebase 자동 기록 (닌자·MT5가 청산될 때 보냄) */
+let FBU=null,FB=[];try{FB=JSON.parse(localStorage.getItem('inv1fb'))||[]}catch(e){}
+const kstD=ms=>new Date(ms+9*36e5-6*36e5).toISOString().slice(0,10);   // 한국시간 06시 전 진입은 전날 거래로 (밤 세션)
+const ptL=a=>{const m=S.pt[a.id]||[];if(!a.fa)return m;const fa=a.fa.trim();return m.concat(FB.filter(t=>t.account==fa).map(t=>({id:'fb_'+t.id,d:kstD(t.en||t.ex),a:t.pnl,st:t.strategy,fb:1})))};
+function fbBar(){return`<div class="sb" style="font-size:11px;margin:10px 2px 0;display:flex;align-items:center;gap:6px"><i class="dot" style="background:${FBU?'#39ff96':'#5c6578'}"></i><span>${FBU?'자동 기록 연결됨 · '+FB.length+'건':window.firebase?'자동 기록 꺼짐 (로그인 필요)':'자동 기록 불러오기 실패'}</span><button id="fblogin" style="margin-left:auto;flex:none;width:auto;font-size:11px;padding:4px 12px;border-radius:10px;background:var(--pn2);color:var(--tx);border:0">${FBU?'로그아웃':'구글 로그인'}</button></div>`}
+const usd=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:2}),usdS=n=>(n>0?'+':n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:2}),r2c=n=>Math.round(n*100)/100;
 let ptK='test',ptM=null;
 function ptSeries(L){
  const ds=[...new Set(L.map(x=>x.d))].sort();let bal=PB,hw=PB;const pts=[{lab:'시작',bal:PB,liq:PB-PD,pl:0,tr:[]}];
@@ -645,12 +672,12 @@ function ptEta(L,pl,tg){
 function rp(){
  if(!S.acc.length){$('#t2').innerHTML=`<div class="accr">${accChips()}</div><div class="empty" style="margin-top:40px">＋ 버튼으로 계좌를 추가해 주세요</div>`;return}
  const A=S.acc.find(a=>a.id==ptK)||S.acc.find(a=>a.st=='on')||S.acc[0];ptK=A.id;
- const k=A.t,L=S.pt[A.id],pts=ptSeries(L),last=pts[pts.length-1],bal=last.bal,pl=last.pl,liq=last.liq,buf=r2c(bal-liq),mdd=(()=>{let pk=PB,m=0;pts.forEach(p=>{pk=Math.max(pk,p.bal);m=Math.max(m,pk-p.bal)});return r2c(m)})(),N=L.length,byD=L.reduce((o,x)=>(o[x.d]=(o[x.d]||0)+x.a,o),{}),dmx=Math.max(0,...Object.values(byD)),cons=pl>0&&dmx>0?dmx/pl*100:null,needT=r2c(dmx/PCON),TG=Math.max(PTG,needT),W=L.filter(x=>x.a>0).length,Ls=L.filter(x=>x.a<0).length,
+ useRule(A);const k=A.t,L=ptL(A),pts=ptSeries(L),last=pts[pts.length-1],bal=last.bal,pl=last.pl,liq=last.liq,buf=r2c(bal-liq),mdd=(()=>{let pk=PB,m=0;pts.forEach(p=>{pk=Math.max(pk,p.bal);m=Math.max(m,pk-p.bal)});return r2c(m)})(),N=L.length,byD=L.reduce((o,x)=>(o[x.d]=(o[x.d]||0)+x.a,o),{}),dmx=Math.max(0,...Object.values(byD)),cons=pl>0&&dmx>0?dmx/pl*100:null,needT=r2c(dmx/PCON),TG=Math.max(PTG,needT),W=L.filter(x=>x.a>0).length,Ls=L.filter(x=>x.a<0).length,
  cm=todayS().slice(0,7),ms=L.map(x=>x.d.slice(0,7)).concat(cm).sort(),mn=ms[0],mx=ms[ms.length-1];
  if(!ptM)ptM=cm;
  const ML=L.filter(x=>x.d.startsWith(ptM)),mPl=r2c(ML.reduce((t,x)=>t+x.a,0)),mW=ML.filter(x=>x.a>0).length,mL=ML.filter(x=>x.a<0).length,
  pc=bal>PB?'#39ff96':bal<PB?'#ff5a5f':'var(--tx)',cc=v=>v>0?'#39ff96':v<0?'#ff5a5f':'var(--tx)',
- rows=ML.map((x,i)=>[x,i]).sort((p,q)=>q[0].d.localeCompare(p[0].d)||q[1]-p[1]).map(([x])=>`<div class="li" data-pid="${x.id}" style="align-items:center;cursor:pointer"><em>${x.d.slice(5).replace('-','/')}</em><span style="flex:1;color:var(--sb)">${x.a>0?'승':'패'}</span><b style="color:${cc(x.a)}">${usdS(x.a)}</b></div>`).join(''),
+ rows=ML.map((x,i)=>[x,i]).sort((p,q)=>q[0].d.localeCompare(p[0].d)||q[1]-p[1]).map(([x])=>`<div class="li" ${x.fb?'':`data-pid="${x.id}"`} style="align-items:center;cursor:${x.fb?'default':'pointer'}"><em>${x.d.slice(5).replace('-','/')}</em><span style="flex:1;color:var(--sb)">${x.a>0?'승':'패'}${x.st?` <span style="display:inline;font-size:11px;color:var(--sb);opacity:.8">· ${esc(x.st.replace(/_TF$/,''))}</span>`:''}</span><b style="color:${cc(x.a)}">${usdS(x.a)}</b></div>`).join(''),
  sr=(l,v,c)=>`<div style="display:flex;align-items:baseline;gap:30px;margin:3px 2px 0;font-size:13px"><span class="sb" style="width:55px;flex:none;font-size:11px;display:flex;justify-content:space-between">${[...l.replace(/ /g,'')].map(c=>`<span>${c}</span>`).join('')}</span><b style="font-size:16px;color:${c||'var(--tx)'}">${v}</b></div>`,
  bar=(p,t1,t2)=>`<div style="margin:36px 2px 0"><div style="height:16px;border-radius:8px;background:var(--pn2);overflow:hidden"><div style="height:100%;width:${Math.max(0,Math.min(100,p)).toFixed(1)}%;background:#39ff96;border-radius:8px"></div></div><div class="sb" style="font-size:12px;margin-top:5px;display:flex;justify-content:space-between"><span>${t1}</span><span>${t2}</span></div></div>`,
  ebar=p=>{const F=Math.max(0,Math.min(100,p/TG*100)),fl=p>=0?'#39ff96':'#ff5a5f',fs=F>85?'right:'+(100-F).toFixed(1)+'%':F<8?'left:0':'left:'+F.toFixed(1)+'%;transform:translateX(-50%)';
@@ -663,8 +690,8 @@ function rp(){
   <div style="position:relative;height:16px;border-radius:8px;background:var(--pn2);margin-top:5px"><div style="height:100%;width:${F.toFixed(1)}%;background:#39ff96;border-radius:8px"></div><i style="position:absolute;left:${T.toFixed(1)}%;top:-3px;width:2px;height:22px;background:#b197fc;transform:translateX(-1px)"></i><i style="position:absolute;right:0;top:-3px;width:2px;height:22px;background:#ffd43b"></i></div>
   <div style="position:relative;height:18px;margin-top:5px"><b style="position:absolute;${fs};font-size:12px;color:${fl};white-space:nowrap">${usdS(d)}</b></div></div>`},
  prog=k=='test'?ebar(pl):pbar(bal);
- $('#t2').innerHTML=`<div style="display:flex;align-items:center;gap:8px"><div class="accr" style="flex:1;min-width:0">${accChips()}</div><button class="mmo" data-memo="prop" aria-label="메모"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></svg></button><button id="ptadd" aria-label="기록 추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
- <div class="sb" style="font-size:13px;margin:14px 0 0 2px">${esc(A.n)} · Balance${A.st!='on'?` <span style="color:${A.st=='pass'?'#39ff96':'#ff5a5f'}">(${A.st=='pass'?'통과':'탈락'})</span>`:''}</div><div style="font-size:44px;font-weight:800;letter-spacing:-1.2px;line-height:1.15;color:${pc}">${usd(bal)}</div>
+ $('#t2').innerHTML=`<div style="display:flex;align-items:center;gap:8px"><div class="accr" style="flex:1;min-width:0">${accChips()}</div><button class="mmo" data-memo="prop" aria-label="메모"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></svg></button><button id="ptadd" aria-label="기록 추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>${fbBar()}
+ <div class="sb" style="font-size:13px;margin:14px 0 0 2px">${esc(A.n)} · ${(FIRMS[A.fm]||FIRMS.legends).n} · Balance${A.st!='on'?` <span style="color:${A.st=='pass'?'#39ff96':'#ff5a5f'}">(${A.st=='pass'?'통과':'탈락'})</span>`:''}</div><div style="font-size:44px;font-weight:800;letter-spacing:-1.2px;line-height:1.15;color:${pc}">${usd(bal)}</div>
  ${prog}
  <div class="card" style="margin-top:20px;padding:12px 8px"><div class="sb" style="font-size:11px;margin:0 0 6px 6px"><i class="dot" style="background:#39ff96"></i><i class="dot" style="background:#ff5a5f;margin-left:2px"></i> 잔고 &nbsp; <i class="dot" style="background:#ff5a5f"></i> MDD &nbsp; <i class="dot" style="background:${k=='test'?'#ffd43b':'#b197fc'}"></i> ${k=='test'?'Profit Target':'Buffer'}</div>${N?ptChart(pts,k):'<div class="empty">거래를 기록하면 그래프가 보여요</div>'}</div>
  <div class="srg">${sr('거래 수',N+'회 ('+W+'승 <span style="display:inline;font-size:inherit;color:'+(W>Ls?'#39ff96':W<Ls?'#ff5a5f':'var(--tx)')+'">'+(W>Ls?'&gt;':W<Ls?'&lt;':'=')+'</span> '+Ls+'패)')}${sr('승률',N?(W/N*100).toFixed(1).replace(/\.0$/,'')+'%':'-',N?(W/N>=.4?'#39ff96':W/N<.25?'#ff5a5f':''):'')}${sr('거래당 평균',N?usdS(r2c(pl/N)):'-',N?cc(pl):'')}${sr('일관성',cons==null?'-':cons.toFixed(1).replace(/\.0$/,'')+'%<span style="display:inline;font-size:inherit;font-weight:inherit;color:var(--tx)"> / '+(PCON*100)+'%</span>',cons==null?'':cons>PCON*100?'#ff5a5f':'#39ff96')}${(()=>{const zc=u=>u<.5?'#39ff96':u<.7?'#ffd43b':u<.9?'#ffa94d':'#ff5a5f',zw=u=>u<.5?'':zc(u),rem=Math.max(0,buf);return sr('MDD',usd(mdd),zw(mdd/PD))+sr('손실한도','<span class="nw">'+usd(rem)+'<span style="display:inline;font-size:inherit;font-weight:inherit;color:var(--tx)"> / '+usd(PD)+'</span></span>',zc((PD-rem)/PD))})()}${k=='test'?sr('V3 테스트','<span id="v3n" style="display:inline;font-size:inherit;font-weight:inherit;border-bottom:1px dashed var(--sb);cursor:pointer">'+(N>=(S.v3n||30)?'달성':((S.v3n||30)-N)+'회 남음')+'</span>')+sr('예상 통과일','<span class="nw">'+ptEta(L,pl,TG)[0]+'</span>'):''}</div>
@@ -702,22 +729,28 @@ function accEdit(id,pre){
  $('#mb').innerHTML=`<h2 style="font-size:16px;color:var(--tx)">${o?'계좌 설정':'계좌 추가'}</h2>
  <div class="seg" id="ac_t"><button data-t="test">Eval</button><button data-t="pa">PA</button></div>
  <label class="f">이름<input id="ac_n" type="text" value="${o?esc(o.n):nx(t)}"></label>
+ <label class="f">프랍 회사</label><div class="seg" id="ac_fm" style="margin-top:4px"><button data-f="legends">Legends</button><button data-f="tradeify">Tradeify</button><button data-f="etc">기타</button></div>
+ <div style="display:flex;gap:8px"><label class="f" style="flex:1;min-width:0">목표 ($)<input id="ac_tg" type="number" inputmode="decimal"></label><label class="f" style="flex:1;min-width:0">최대 낙폭 ($)<input id="ac_pd" type="number" inputmode="decimal"></label><label class="f" style="flex:1;min-width:0">일관성 (%)<input id="ac_con" type="number" inputmode="decimal"></label></div>
+ <label class="f">자동 기록 계좌 (닌자·MT5 계좌 이름, 선택)<input id="ac_fa" type="text" placeholder="비우면 손으로만 기록" value="${o&&o.fa?esc(o.fa):''}"></label>
  ${o?`<label class="f">상태</label><div class="seg" id="ac_st" style="margin-top:4px"><button data-s="on">진행 중</button><button data-s="pass">통과</button><button data-s="fail">탈락</button></div>`:`<label class="f">구매 비용 (원, 선택)<input id="ac_f" type="number" inputmode="numeric" placeholder="예: 200000"></label><label class="f">구매일<input id="ac_d" type="date" value="${todayS()}"></label>`}
  <button class="btn" id="ac_s" style="margin-top:16px">저장</button>
  ${o&&o.t=='test'?'<button class="btn g" id="ac_pa" style="margin-top:6px">통과 → PA 계좌 만들기</button>':''}
  ${o?'<button class="btn r" id="ac_x" style="margin-top:6px">계좌 삭제</button>':''}
  <button class="btn g" id="ac_c" style="margin-top:6px">닫기</button>`;
- let auto=!o;
- const up=()=>{$$('#ac_t button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));$$('#ac_st button').forEach(b=>b.classList.toggle('on',b.dataset.s==st))};up();
+ let auto=!o,fm=o?(o.fm||'legends'):(p.fm||'tradeify');
+ const fill=a=>{const r=a?accR(a):accR({fm});$('#ac_tg').value=r.tg;$('#ac_pd').value=r.pd;$('#ac_con').value=r.con};fill(o);
+ $$('#ac_fm button').forEach(b=>b.onclick=()=>{fm=b.dataset.f;fill(null);up()});
+ const up=()=>{$$('#ac_fm button').forEach(b=>b.classList.toggle('on',b.dataset.f==fm));$$('#ac_t button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));$$('#ac_st button').forEach(b=>b.classList.toggle('on',b.dataset.s==st))};up();
  $$('#ac_t button').forEach(b=>b.onclick=()=>{t=b.dataset.t;if(auto)$('#ac_n').value=nx(t);up()});
  $('#ac_n').oninput=()=>auto=false;
  $$('#ac_st button').forEach(b=>b.onclick=()=>{st=b.dataset.s;up()});
  $('#ac_c').onclick=()=>$('#md').classList.remove('on');
  $('#ac_s').onclick=()=>{const n=$('#ac_n').value.trim();if(!n){$('#ac_n').focus();return}
-  if(o){o.n=n;o.t=t;o.st=st}else{const a={id:'a'+Date.now().toString(36),n,t,st:'on'};S.acc.push(a);S.pt[a.id]=[];ptK=a.id;ptM=null;
+  const rv={fm,tg:+$('#ac_tg').value||'',pd:+$('#ac_pd').value||'',con:$('#ac_con').value===''?'':+$('#ac_con').value,fa:$('#ac_fa').value.trim()};
+  if(o){o.n=n;o.t=t;o.st=st;Object.assign(o,rv)}else{const a=Object.assign({id:'a'+Date.now().toString(36),n,t,st:'on'},rv);S.acc.push(a);S.pt[a.id]=[];ptK=a.id;ptM=null;
    const f=Math.round(Math.abs(+$('#ac_f').value||0)),d=$('#ac_d').value||todayS();if(f)S.pf.push({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d,k:a.id,a:f,u:'w'})}
   save();$('#md').classList.remove('on');rp();rP()};
- if(o&&o.t=='test')$('#ac_pa').onclick=()=>{o.st='pass';save();accEdit(null,{t:'pa'})};
+ if(o&&o.t=='test')$('#ac_pa').onclick=()=>{o.st='pass';save();accEdit(null,{t:'pa',fm:o.fm})};
  if(o)$('#ac_x').onclick=function(){if(this.dataset.a){S.acc=S.acc.filter(a=>a!=o);delete S.pt[o.id];S.pf=S.pf.filter(x=>x.k!=o.id&&!(x.k=='out'&&x.ac==o.id));if(S.memo)delete S.memo[o.id];ptK=(S.acc[0]||{}).id;ptM=null;save();$('#md').classList.remove('on');rp();rP()}else{this.dataset.a=1;this.textContent='한 번 더 누르면 기록·비용까지 삭제돼요';setTimeout(()=>{if(this.isConnected){delete this.dataset.a;this.textContent='계좌 삭제'}},4000)}};
  $('#md').classList.add('on');if(!o)setTimeout(()=>{},0)}
 const feeNm=(K,ac)=>K=='out'?'PA 출금':((S.acc.find(a=>a.id==K)||{t:'test'}).t=='test'?'Eval 비용':'PA 비용');
